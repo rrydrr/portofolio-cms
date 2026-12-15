@@ -4,11 +4,21 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Settings\PasswordController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')
-    ->middleware('auth')
-    ->name('home');
+Route::middleware('auth')->group(function (): void {
+    Route::inertia('/', 'welcome')->name('home');
+
+    Route::get('/settings/password', [PasswordController::class, 'edit'])
+        ->middleware('cache.headers:no_store;private;max_age=0')
+        ->name('settings.password.edit');
+    Route::put('/settings/password', [PasswordController::class, 'update'])
+        ->middleware('throttle:password-update')
+        ->name('settings.password.update');
+
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+});
 
 Route::middleware(['guest', 'cache.headers:no_store;private;max_age=0'])->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -38,7 +48,3 @@ Route::middleware(['guest', 'cache.headers:no_store;private;max_age=0'])->group(
         ->middleware('throttle:password-reset-submit')
         ->name('password.update');
 });
-
-Route::post('/logout', [LoginController::class, 'destroy'])
-    ->middleware('auth')
-    ->name('logout');

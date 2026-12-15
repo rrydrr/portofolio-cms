@@ -114,5 +114,15 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(15)->by('reset-submit-hour:'.$ip),
             ];
         });
+
+        RateLimiter::for('password-update', function (Request $request): array {
+            $userKey = (string) ($request->user()?->getAuthIdentifier() ?? 'guest');
+            $ip = (string) $request->ip();
+
+            return [
+                Limit::perMinute(5)->by('password-update:'.$userKey.'|'.$ip),
+                Limit::perHour(15)->by('password-update-hour:'.$userKey.'|'.$ip),
+            ];
+        });
     }
 }
