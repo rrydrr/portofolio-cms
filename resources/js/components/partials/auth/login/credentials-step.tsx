@@ -1,12 +1,14 @@
 import { useForm } from '@inertiajs/react';
 import { ArrowRightIcon, UserIcon } from '@phosphor-icons/react';
 import type { FormEvent } from 'react';
+import { create as forgotPasswordCreate } from '@/actions/App/Http/Controllers/Auth/ForgotPasswordController';
 import { store } from '@/actions/App/Http/Controllers/Auth/LoginController';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
+import { TextLink } from '@/components/ui/text-link';
 
 export function CredentialsStep() {
     const { data, setData, post, processing, errors, reset, clearErrors } =
@@ -82,14 +84,25 @@ export function CredentialsStep() {
                 />
             </FormField>
 
-            <Checkbox
-                id="login-remember"
-                name="remember"
-                label="Keep me signed in"
-                checked={data.remember}
-                disabled={processing}
-                onChange={(event) => setData('remember', event.target.checked)}
-            />
+            <div className="flex items-center justify-between gap-4">
+                <Checkbox
+                    id="login-remember"
+                    name="remember"
+                    label="Keep me signed in"
+                    checked={data.remember}
+                    disabled={processing}
+                    onChange={(event) =>
+                        setData('remember', event.target.checked)
+                    }
+                />
+
+                <TextLink
+                    href={forgotPasswordCreate.url()}
+                    className="hidden text-xs sm:inline-flex"
+                >
+                    Forgot password?
+                </TextLink>
+            </div>
 
             <Button
                 type="submit"
@@ -101,6 +114,15 @@ export function CredentialsStep() {
             >
                 {processing ? 'Verifying credentials...' : 'Continue'}
             </Button>
+
+            <div className="flex justify-center sm:hidden">
+                <TextLink
+                    href={forgotPasswordCreate.url()}
+                    className="py-1 text-sm"
+                >
+                    Forgot password?
+                </TextLink>
+            </div>
         </form>
     );
 }

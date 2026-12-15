@@ -90,5 +90,29 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(6)->by('2fa-resend-ip:'.$ip),
             ];
         });
+
+        RateLimiter::for('password-reset-request', function (Request $request): array {
+            $email = Str::transliterate(Str::lower($request->string('email')->trim()->toString()));
+            $ip = (string) $request->ip();
+
+            return [
+                Limit::perMinute(3)->by('forgot-email:'.$email.'|'.$ip),
+                Limit::perMinute(10)->by('forgot-ip:'.$ip),
+                Limit::perHour(20)->by('forgot-ip-hour:'.$ip),
+            ];
+        });
+
+        RateLimiter::for('password-reset-view', function (Request $request): Limit {
+            return Limit::perMinute(20)->by('reset-view:'.$request->ip());
+        });
+
+        RateLimiter::for('password-reset-submit', function (Request $request): array {
+            $ip = (string) $request->ip();
+
+            return [
+                Limit::perMinute(5)->by('reset-submit:'.$ip),
+                Limit::perHour(15)->by('reset-submit-hour:'.$ip),
+            ];
+        });
     }
 }

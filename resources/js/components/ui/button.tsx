@@ -2,17 +2,8 @@ import { CircleNotchIcon } from '@phosphor-icons/react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
-type ButtonSize = 'sm' | 'md' | 'icon';
-
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-    variant?: ButtonVariant;
-    size?: ButtonSize;
-    loading?: boolean;
-    fullWidth?: boolean;
-    leadingIcon?: ReactNode;
-    trailingIcon?: ReactNode;
-};
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonSize = 'sm' | 'md' | 'icon';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     primary:
@@ -26,6 +17,37 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
     sm: 'h-9 px-4 text-xs',
     md: 'h-11 px-6 text-sm',
     icon: 'h-9 w-9 p-0',
+};
+
+type ButtonStyleOptions = {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+    fullWidth?: boolean;
+    className?: string;
+};
+
+export function buttonClasses({
+    variant = 'primary',
+    size = 'md',
+    fullWidth = false,
+    className,
+}: ButtonStyleOptions = {}): string {
+    return cn(
+        'inline-flex items-center justify-center gap-2 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 disabled:cursor-not-allowed disabled:opacity-50',
+        VARIANT_CLASSES[variant],
+        SIZE_CLASSES[size],
+        fullWidth && 'w-full',
+        className,
+    );
+}
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+    loading?: boolean;
+    fullWidth?: boolean;
+    leadingIcon?: ReactNode;
+    trailingIcon?: ReactNode;
 };
 
 export function Button({
@@ -46,13 +68,7 @@ export function Button({
             type={type}
             disabled={disabled || loading}
             aria-busy={loading || undefined}
-            className={cn(
-                'inline-flex items-center justify-center gap-2 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 disabled:cursor-not-allowed disabled:opacity-50',
-                VARIANT_CLASSES[variant],
-                SIZE_CLASSES[size],
-                fullWidth && 'w-full',
-                className,
-            )}
+            className={buttonClasses({ variant, size, fullWidth, className })}
             {...props}
         >
             {loading ? (
