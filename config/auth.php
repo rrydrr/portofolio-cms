@@ -114,4 +114,23 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Two-Factor Authentication
+    |--------------------------------------------------------------------------
+    |
+    | Configuration for email-based one-time verification codes issued during
+    | the two-step login flow.
+    |
+    */
+
+    'two_factor' => [
+        'code_length' => 6,
+        'expires_in_minutes' => 10,
+        'max_attempts' => 5,
+        'resend_cooldown_seconds' => 60,
+        'max_emails_per_window' => 5,
+        'email_window_minutes' => 10,
+    ],
+
 ];

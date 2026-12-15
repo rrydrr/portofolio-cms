@@ -11,5 +11,13 @@ export type User = {
 };
 
 export type Auth = {
-    user: User;
+    user: User | null;
+};
+
+export type TwoFactorChallengeState = {
+    maskedEmail: string;
+    expiresAt: string;
+    resendAvailableAt: string;
+    expiresInMinutes: number;
+    codeLength: number;
 };
