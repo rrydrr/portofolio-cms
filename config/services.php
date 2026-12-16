@@ -44,4 +44,15 @@ return [
         ))),
     ],
 
+    'portfolio_api' => [
+        'hmac_secret' => env('PORTFOLIO_API_HMAC_SECRET'),
+        'signature_ttl_seconds' => (int) env('PORTFOLIO_API_HMAC_TTL', 300),
+    ],
+
+    'portfolio_webhook' => [
+        'url' => env('PORTFOLIO_REVALIDATE_WEBHOOK_URL'),
+        'secret' => env('PORTFOLIO_REVALIDATE_WEBHOOK_SECRET'),
+        'timeout_seconds' => (int) env('PORTFOLIO_REVALIDATE_WEBHOOK_TIMEOUT', 3),
+    ],
+
 ];

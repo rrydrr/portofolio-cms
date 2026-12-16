@@ -37,7 +37,17 @@ test('sidebar group enum builds all cms navigation groups and items', function (
         'disabled' => false,
     ]);
 
-    foreach (['projects', 'experience', 'skills', 'profile', 'messages', 'social-links', 'site-settings'] as $pendingId) {
+    expect($itemsById['projects'])->toMatchArray([
+        'id' => 'projects',
+        'label' => 'Projects',
+        'href' => '/projects',
+        'icon' => 'folders',
+        'exact' => false,
+        'badge' => null,
+        'disabled' => false,
+    ]);
+
+    foreach (['experience', 'skills', 'profile', 'messages', 'social-links', 'site-settings'] as $pendingId) {
         expect($itemsById[$pendingId])->toMatchArray([
             'id' => $pendingId,
             'href' => '#',

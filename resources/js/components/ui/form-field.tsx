@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 type FormFieldProps = {
     id: string;
     label: string;
+    required?: boolean;
     error?: string;
     hint?: string;
     labelAction?: ReactNode;
@@ -14,6 +15,7 @@ type FormFieldProps = {
 export function FormField({
     id,
     label,
+    required = false,
     error,
     hint,
     labelAction,
@@ -28,6 +30,14 @@ export function FormField({
                     className="font-mono text-xs tracking-wider text-foreground/70 uppercase"
                 >
                     {label}
+                    {required && (
+                        <span
+                            aria-hidden="true"
+                            className="ml-1 text-red-500 dark:text-red-400"
+                        >
+                            *
+                        </span>
+                    )}
                 </label>
                 {labelAction}
             </div>

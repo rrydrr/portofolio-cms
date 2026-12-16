@@ -4,11 +4,14 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\Settings\PasswordController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function (): void {
     Route::inertia('/', 'welcome')->name('home');
+
+    Route::resource('projects', ProjectController::class)->except(['show']);
 
     Route::get('/settings/password', [PasswordController::class, 'edit'])
         ->middleware('cache.headers:no_store;private;max_age=0')
