@@ -1,5 +1,5 @@
 # Stage 1: Build aset frontend (Vite / Inertia)
-FROM node:24-alpine AS frontend
+FROM node:24-slim AS frontend
 
 WORKDIR /app
 
