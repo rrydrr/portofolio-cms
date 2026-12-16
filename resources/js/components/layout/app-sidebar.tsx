@@ -4,7 +4,11 @@ import { AppBrand } from '@/components/layout/app-brand';
 import { useSidebar } from '@/components/layout/sidebar-provider';
 import { UserMenu } from '@/components/layout/user-menu';
 import { Separator } from '@/components/ui/separator';
-import { isNavItemActive, MAIN_NAV_GROUPS } from '@/lib/navigation';
+import {
+    isNavItemActive,
+    MAIN_NAV_GROUPS,
+    resolveNavGroups,
+} from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import type { NavGroup } from '@/types/navigation';
 
@@ -173,8 +177,14 @@ type AppSidebarProps = {
     navGroups?: NavGroup[];
 };
 
-export function AppSidebar({ navGroups = MAIN_NAV_GROUPS }: AppSidebarProps) {
+export function AppSidebar({ navGroups }: AppSidebarProps) {
+    const { navigation } = usePage().props;
     const { isCollapsed, isMobileOpen, closeMobile } = useSidebar();
+    const resolvedGroups =
+        navGroups ??
+        (navigation.length > 0
+            ? resolveNavGroups(navigation)
+            : MAIN_NAV_GROUPS);
 
     return (
         <>
@@ -189,7 +199,7 @@ export function AppSidebar({ navGroups = MAIN_NAV_GROUPS }: AppSidebarProps) {
                     <AppBrand collapsed={isCollapsed} />
                 </div>
 
-                <SidebarNav groups={navGroups} collapsed={isCollapsed} />
+                <SidebarNav groups={resolvedGroups} collapsed={isCollapsed} />
 
                 <div className="shrink-0 border-t border-foreground/10 p-3">
                     <UserMenu collapsed={isCollapsed} />
@@ -238,7 +248,10 @@ export function AppSidebar({ navGroups = MAIN_NAV_GROUPS }: AppSidebarProps) {
                         </button>
                     </div>
 
-                    <SidebarNav groups={navGroups} onNavigate={closeMobile} />
+                    <SidebarNav
+                        groups={resolvedGroups}
+                        onNavigate={closeMobile}
+                    />
 
                     <div className="shrink-0 border-t border-foreground/10 p-3">
                         <UserMenu />

@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { SharedNavGroup } from '@/types/navigation';
 
 export type TurnstileRenderOptions = {
     sitekey: string;
@@ -37,6 +38,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            navigation: SharedNavGroup[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
