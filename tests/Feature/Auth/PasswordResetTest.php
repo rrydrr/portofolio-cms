@@ -5,10 +5,12 @@ use App\Mail\PasswordResetLinkMail;
 use App\Models\TwoFactorChallenge;
 use App\Models\User;
 use App\Services\Auth\PasswordResetService;
+use App\Services\TurnstileService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,13 +35,24 @@ test('authenticated users are redirected away from forgot password', function ()
 
 test('forgot password always queues the job and returns the same vague response for existing and unknown emails', function (string $submittedEmail, bool $createUser) {
     Queue::fake([SendPasswordResetLinkJob::class]);
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'forgot-password',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     if ($createUser) {
         User::factory()->create(['email' => 'rrydrr@hotmail.com']);
     }
 
     $this->from(route('password.request'))
-        ->post(route('password.email'), ['email' => $submittedEmail])
+        ->post(route('password.email'), [
+            'email' => $submittedEmail,
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ])
         ->assertRedirect(route('password.request'))
         ->assertSessionHas('status', PasswordResetService::VAGUE_STATUS_MESSAGE);
 
@@ -53,13 +66,15 @@ test('forgot password always queues the job and returns the same vague response 
 
 test('forgot password validates email format', function () {
     Queue::fake([SendPasswordResetLinkJob::class]);
+    Http::preventStrayRequests();
 
     $this->from(route('password.request'))
         ->post(route('password.email'), ['email' => 'not-an-email'])
         ->assertRedirect(route('password.request'))
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasErrors(['email', 'cf-turnstile-response']);
 
     Queue::assertNothingPushed();
+    Http::assertNothingSent();
 });
 
 test('queued reset job hashes token and sends a one-time URL without exposing email in the URL', function () {
@@ -263,13 +278,27 @@ test('password reset rejects mismatched confirmation or weak password without co
 
 test('forgot password endpoint enforces rate limiting', function () {
     Queue::fake([SendPasswordResetLinkJob::class]);
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'forgot-password',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     for ($attempt = 0; $attempt < 3; $attempt++) {
-        $this->post(route('password.email'), ['email' => 'rrydrr@hotmail.com'])
+        $this->post(route('password.email'), [
+            'email' => 'rrydrr@hotmail.com',
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ])
             ->assertRedirect(route('password.request'));
     }
 
-    $this->post(route('password.email'), ['email' => 'rrydrr@hotmail.com'])
+    $this->post(route('password.email'), [
+        'email' => 'rrydrr@hotmail.com',
+        'cf-turnstile-response' => 'valid-turnstile-token',
+    ])
         ->assertTooManyRequests();
 });
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Jobs\Auth\SendPasswordResetLinkJob;
 use App\Services\Auth\PasswordResetService;
+use App\Services\TurnstileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,10 +17,11 @@ class ForgotPasswordController extends Controller
     /**
      * Display the forgot password request page.
      */
-    public function create(Request $request): Response
+    public function create(Request $request, TurnstileService $turnstile): Response
     {
         return Inertia::render('auth/forgot-password', [
             'status' => $request->session()->get('status'),
+            'turnstileSiteKey' => $turnstile->siteKey(),
         ]);
     }
 

@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'turnstile' => [
+        'key' => env('TURNSTILE_KEY'),
+        'secret' => env('TURNSTILE_SECRET'),
+        'hostnames' => array_values(array_filter(array_map(
+            static fn (string $hostname): string => strtolower(trim($hostname)),
+            explode(',', (string) env('TURNSTILE_HOSTNAMES', '')),
+        ))),
+    ],
+
 ];

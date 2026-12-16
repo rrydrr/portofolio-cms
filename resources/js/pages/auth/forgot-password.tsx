@@ -4,9 +4,13 @@ import { AuthLayout } from '@/layouts/auth-layout';
 
 type ForgotPasswordPageProps = {
     status?: string | null;
+    turnstileSiteKey: string | null;
 };
 
-export default function ForgotPassword({ status }: ForgotPasswordPageProps) {
+export default function ForgotPassword({
+    status,
+    turnstileSiteKey,
+}: ForgotPasswordPageProps) {
     return (
         <AuthLayout
             headTitle="Forgot Password"
@@ -17,7 +21,7 @@ export default function ForgotPassword({ status }: ForgotPasswordPageProps) {
             <div className="flex flex-col gap-5">
                 {status && <Alert variant="info">{status}</Alert>}
 
-                <ForgotPasswordForm />
+                <ForgotPasswordForm turnstileSiteKey={turnstileSiteKey} />
             </div>
         </AuthLayout>
     );

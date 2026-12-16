@@ -42,6 +42,40 @@
     [role='button']:not(:disabled) {
         cursor: pointer;
     }
+
+    input:autofill,
+    input:autofill:hover,
+    input:autofill:focus,
+    textarea:autofill,
+    textarea:autofill:hover,
+    textarea:autofill:focus,
+    select:autofill,
+    select:autofill:hover,
+    select:autofill:focus {
+        color: var(--foreground);
+        -webkit-text-fill-color: var(--foreground);
+        caret-color: var(--foreground);
+        -webkit-box-shadow: 0 0 0 1000px var(--background) inset;
+        box-shadow: 0 0 0 1000px var(--background) inset;
+        transition: background-color 9999s ease-out 0s;
+    }
+
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    textarea:-webkit-autofill:hover,
+    textarea:-webkit-autofill:focus,
+    select:-webkit-autofill,
+    select:-webkit-autofill:hover,
+    select:-webkit-autofill:focus {
+        color: var(--foreground);
+        -webkit-text-fill-color: var(--foreground);
+        caret-color: var(--foreground);
+        -webkit-box-shadow: 0 0 0 1000px var(--background) inset;
+        box-shadow: 0 0 0 1000px var(--background) inset;
+        transition: background-color 9999s ease-out 0s;
+    }
 }
 
 ::view-transition-old(root),

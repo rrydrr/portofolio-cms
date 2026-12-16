@@ -11,6 +11,7 @@ type LoginPageProps = {
     step: LoginStep;
     twoFactor: TwoFactorChallengeState | null;
     status?: string | null;
+    turnstileSiteKey: string | null;
 };
 
 const LOGIN_STEPS: StepItem[] = [
@@ -18,7 +19,12 @@ const LOGIN_STEPS: StepItem[] = [
     { id: 'two-factor', label: 'Verification' },
 ];
 
-export default function Login({ step, twoFactor, status }: LoginPageProps) {
+export default function Login({
+    step,
+    twoFactor,
+    status,
+    turnstileSiteKey,
+}: LoginPageProps) {
     const isTwoFactor = step === 'two-factor' && twoFactor !== null;
 
     return (
@@ -47,7 +53,7 @@ export default function Login({ step, twoFactor, status }: LoginPageProps) {
                         challenge={twoFactor}
                     />
                 ) : (
-                    <CredentialsStep />
+                    <CredentialsStep turnstileSiteKey={turnstileSiteKey} />
                 )}
             </div>
         </AuthLayout>

@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { ArrowRightIcon, UserIcon } from '@phosphor-icons/react';
-import type { FormEvent } from 'react';
+import { useRef, type FormEvent } from 'react';
 import { create as forgotPasswordCreate } from '@/actions/App/Http/Controllers/Auth/ForgotPasswordController';
 import { store } from '@/actions/App/Http/Controllers/Auth/LoginController';
 import { Button } from '@/components/ui/button';
@@ -9,21 +9,35 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { TextLink } from '@/components/ui/text-link';
+import { Turnstile, type TurnstileHandle } from '@/components/ui/turnstile';
 
-export function CredentialsStep() {
+type CredentialsStepProps = {
+    turnstileSiteKey: string | null;
+};
+
+export function CredentialsStep({ turnstileSiteKey }: CredentialsStepProps) {
+    const turnstileRef = useRef<TurnstileHandle | null>(null);
     const { data, setData, post, processing, errors, reset, clearErrors } =
         useForm({
             username: '',
             password: '',
             remember: false,
+            'cf-turnstile-response': '',
         });
 
     function handleSubmit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
 
+        const submittedWithToken = data['cf-turnstile-response'] !== '';
+
         post(store.url(), {
             preserveScroll: true,
             onError: () => reset('password'),
+            onFinish: () => {
+                if (submittedWithToken) {
+                    turnstileRef.current?.reset();
+                }
+            },
         });
     }
 
@@ -103,6 +117,20 @@ export function CredentialsStep() {
                     Forgot password?
                 </TextLink>
             </div>
+
+            <Turnstile
+                ref={turnstileRef}
+                siteKey={turnstileSiteKey}
+                action="login"
+                error={errors['cf-turnstile-response']}
+                onTokenChange={(token) => {
+                    setData('cf-turnstile-response', token);
+
+                    if (token !== '' && errors['cf-turnstile-response']) {
+                        clearErrors('cf-turnstile-response');
+                    }
+                }}
+            />
 
             <Button
                 type="submit"

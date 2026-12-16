@@ -1,25 +1,41 @@
 import { useForm } from '@inertiajs/react';
 import { EnvelopeSimpleIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react';
-import type { FormEvent } from 'react';
+import { useRef, type FormEvent } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Auth/ForgotPasswordController';
 import { create as loginCreate } from '@/actions/App/Http/Controllers/Auth/LoginController';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Turnstile, type TurnstileHandle } from '@/components/ui/turnstile';
 
-export function ForgotPasswordForm() {
+type ForgotPasswordFormProps = {
+    turnstileSiteKey: string | null;
+};
+
+export function ForgotPasswordForm({
+    turnstileSiteKey,
+}: ForgotPasswordFormProps) {
+    const turnstileRef = useRef<TurnstileHandle | null>(null);
     const { data, setData, post, processing, errors, clearErrors, reset } =
         useForm({
             email: '',
+            'cf-turnstile-response': '',
         });
 
     function handleSubmit(event: FormEvent<HTMLFormElement>): void {
         event.preventDefault();
 
+        const submittedWithToken = data['cf-turnstile-response'] !== '';
+
         post(store.url(), {
             preserveScroll: true,
             onSuccess: () => reset('email'),
+            onFinish: () => {
+                if (submittedWithToken) {
+                    turnstileRef.current?.reset();
+                }
+            },
         });
     }
 
@@ -57,6 +73,20 @@ export function ForgotPasswordForm() {
                     }}
                 />
             </FormField>
+
+            <Turnstile
+                ref={turnstileRef}
+                siteKey={turnstileSiteKey}
+                action="forgot-password"
+                error={errors['cf-turnstile-response']}
+                onTokenChange={(token) => {
+                    setData('cf-turnstile-response', token);
+
+                    if (token !== '' && errors['cf-turnstile-response']) {
+                        clearErrors('cf-turnstile-response');
+                    }
+                }}
+            />
 
             <Button
                 type="submit"

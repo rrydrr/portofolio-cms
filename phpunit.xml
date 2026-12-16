@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="TURNSTILE_KEY" value="1x00000000000000000000AA"/>
+        <env name="TURNSTILE_SECRET" value="1x0000000000000000000000000000000AA"/>
+        <env name="TURNSTILE_HOSTNAMES" value="example.test"/>
     </php>
 </phpunit>

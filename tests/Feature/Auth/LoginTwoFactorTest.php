@@ -4,8 +4,10 @@ use App\Mail\TwoFactorCodeMail;
 use App\Models\TwoFactorChallenge;
 use App\Models\User;
 use App\Services\Auth\TwoFactorChallengeService;
+use App\Services\TurnstileService;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -30,7 +32,16 @@ test('authenticated users are redirected away from the login page', function () 
 });
 
 test('valid credentials issue a hashed two-factor challenge without authenticating yet', function () {
+    config()->set('inertia.ssr.enabled', false);
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     $user = User::factory()->create([
         'username' => 'rrydrr',
@@ -41,6 +52,7 @@ test('valid credentials issue a hashed two-factor challenge without authenticati
     $response = $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'secret-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ]);
 
     $response->assertRedirect(route('login'));
@@ -77,6 +89,14 @@ test('valid credentials issue a hashed two-factor challenge without authenticati
 
 test('users can complete login with a valid verification code and the challenge is single-use', function () {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     $user = User::factory()->create([
         'username' => 'rrydrr',
@@ -88,6 +108,7 @@ test('users can complete login with a valid verification code and the challenge 
         'username' => 'rrydrr',
         'password' => 'secret-password',
         'remember' => true,
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertRedirect(route('login'));
 
     $sentCode = '';
@@ -114,6 +135,14 @@ test('users can complete login with a valid verification code and the challenge 
 
 test('invalid credentials fail with a generic error and do not send a verification email', function (string $username, string $password) {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     User::factory()->create([
         'username' => 'rrydrr',
@@ -124,6 +153,7 @@ test('invalid credentials fail with a generic error and do not send a verificati
         ->post(route('login.store'), [
             'username' => $username,
             'password' => $password,
+            'cf-turnstile-response' => 'valid-turnstile-token',
         ])
         ->assertRedirect(route('login'))
         ->assertSessionHasErrors([
@@ -139,14 +169,26 @@ test('invalid credentials fail with a generic error and do not send a verificati
 ]);
 
 test('login validation rejects missing username and password', function () {
+    Http::preventStrayRequests();
+
     $this->from(route('login'))
         ->post(route('login.store'), [])
         ->assertRedirect(route('login'))
-        ->assertSessionHasErrors(['username', 'password']);
+        ->assertSessionHasErrors(['username', 'password', 'cf-turnstile-response']);
+
+    Http::assertNothingSent();
 });
 
 test('failed login attempts are rate limited after 5 attempts and dispatch Lockout', function () {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     User::factory()->create([
         'username' => 'rrydrr',
@@ -160,6 +202,7 @@ test('failed login attempts are rate limited after 5 attempts and dispatch Locko
             ->post(route('login.store'), [
                 'username' => 'rrydrr',
                 'password' => 'wrong-password',
+                'cf-turnstile-response' => 'valid-turnstile-token',
             ])
             ->assertSessionHasErrors(['username' => __('auth.failed')]);
     }
@@ -168,6 +211,7 @@ test('failed login attempts are rate limited after 5 attempts and dispatch Locko
         ->post(route('login.store'), [
             'username' => 'rrydrr',
             'password' => 'secret-password',
+            'cf-turnstile-response' => 'valid-turnstile-token',
         ])
         ->assertSessionHasErrors('username');
 
@@ -178,6 +222,14 @@ test('failed login attempts are rate limited after 5 attempts and dispatch Locko
 
 test('excessive login requests hit the route-level rate limiter', function () {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     User::factory()->create([
         'username' => 'rrydrr',
@@ -188,17 +240,28 @@ test('excessive login requests hit the route-level rate limiter', function () {
         $this->post(route('login.store'), [
             'username' => 'rrydrr',
             'password' => 'wrong-password',
+            'cf-turnstile-response' => 'valid-turnstile-token',
         ]);
     }
 
     $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'wrong-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertTooManyRequests();
 });
 
 test('invalid verification codes increment attempts and invalidate the challenge on the fifth failure', function () {
+    config()->set('inertia.ssr.enabled', false);
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     $user = User::factory()->create([
         'username' => 'rrydrr',
@@ -208,6 +271,7 @@ test('invalid verification codes increment attempts and invalidate the challenge
     $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'secret-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertRedirect(route('login'));
 
     $sentCode = '';
@@ -244,6 +308,14 @@ test('invalid verification codes increment attempts and invalidate the challenge
 
 test('expired verification codes are rejected and clear the pending challenge', function () {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
     $this->freezeTime();
 
     $user = User::factory()->create([
@@ -254,6 +326,7 @@ test('expired verification codes are rejected and clear the pending challenge', 
     $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'secret-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertRedirect(route('login'));
 
     $sentCode = '';
@@ -277,6 +350,14 @@ test('expired verification codes are rejected and clear the pending challenge', 
 
 test('resending enforces the cooldown, rotates the code, and invalidates the previous code', function () {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
     $this->freezeTime();
 
     $user = User::factory()->create([
@@ -287,6 +368,7 @@ test('resending enforces the cooldown, rotates the code, and invalidates the pre
     $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'secret-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertRedirect(route('login'));
 
     $codes = [];
@@ -330,6 +412,14 @@ test('resending enforces the cooldown, rotates the code, and invalidates the pre
 
 test('excessive resend requests hit the route-level rate limiter', function () {
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     User::factory()->create([
         'username' => 'rrydrr',
@@ -339,6 +429,7 @@ test('excessive resend requests hit the route-level rate limiter', function () {
     $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'secret-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertRedirect(route('login'));
 
     $this->post(route('login.two-factor.resend'));
@@ -349,7 +440,16 @@ test('excessive resend requests hit the route-level rate limiter', function () {
 });
 
 test('canceling the two-factor challenge deletes the challenge and returns to credentials', function () {
+    config()->set('inertia.ssr.enabled', false);
     Mail::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        TurnstileService::SITEVERIFY_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'example.test',
+        ]),
+    ]);
 
     $user = User::factory()->create([
         'username' => 'rrydrr',
@@ -359,6 +459,7 @@ test('canceling the two-factor challenge deletes the challenge and returns to cr
     $this->post(route('login.store'), [
         'username' => 'rrydrr',
         'password' => 'secret-password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ])->assertRedirect(route('login'));
 
     $this->delete(route('login.two-factor.cancel'))
