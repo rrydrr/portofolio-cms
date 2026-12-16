@@ -1,15 +1,18 @@
 services:
-  app:
-    image: shinsenter/laravel:php8.3
-    container_name: portofolio-cms-app
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:${APP_HTTP_PORT:-8080}:80"
-    volumes:
-      - .:/var/www/html
-    environment:
-      TZ: ${TZ:-Asia/Jakarta}
-      # shinsenter/laravel built-in switches
-      LARAVEL_AUTO_MIGRATION: 0
-      LARAVEL_ENABLE_QUEUE_WORKER: ${LARAVEL_ENABLE_QUEUE_WORKER:-1}
-      LARAVEL_ENABLE_SCHEDULER: ${LARAVEL_ENABLE_SCHEDULER:-0}
+    app:
+        build: .
+        container_name: portofolio-cms-app
+        restart: unless-stopped
+        ports:
+            - '127.0.0.1:${APP_HTTP_PORT:-8080}:80'
+        volumes:
+            - cms_storage:/var/www/html/storage/app/public
+        environment:
+            TZ: ${TZ:-Asia/Jakarta}
+            # shinsenter/laravel built-in switches
+            LARAVEL_AUTO_MIGRATION: 0
+            LARAVEL_ENABLE_QUEUE_WORKER: ${LARAVEL_ENABLE_QUEUE_WORKER:-1}
+            LARAVEL_ENABLE_SCHEDULER: ${LARAVEL_ENABLE_SCHEDULER:-0}
+
+volumes:
+    cms_storage:
